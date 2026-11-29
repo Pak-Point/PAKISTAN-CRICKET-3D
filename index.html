@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Pakistan Cricket League 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071b12;color:#fff;font-family:system-ui,Arial;overflow:hidden}#game{position:fixed;inset:0}canvas{display:block}#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}.panel{background:#06140edb;border:1px solid #ffffff35;border-radius:12px;padding:9px 13px;backdrop-filter:blur(8px);font-weight:700}.small{font-size:12px;color:#b8e8c8}#controls{position:fixed;bottom:18px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:14px}button,select{border:0;border-radius:14px;padding:13px 18px;font-size:16px;font-weight:800;color:#092014;background:#e8c547}button:active{transform:scale(.96)}#hit{width:116px;height:76px;border-radius:22px;background:#f2c532;font-size:22px;box-shadow:0 5px 0 #99761b}#restart{background:#e9fff0}#message{position:fixed;top:35%;left:0;right:0;text-align:center;font-size:clamp(22px,5vw,42px);font-weight:900;text-shadow:0 3px 8px #000;pointer-events:none}#settings{position:fixed;top:82px;left:12px;display:flex;gap:6px;flex-wrap:wrap}select{padding:8px 10px;font-size:13px}#hint{position:fixed;bottom:105px;left:0;right:0;text-align:center;color:#e6f5e9;font-size:13px;text-shadow:0 2px 5px #000}
+</style>
+</head>
+<body><div id="game"></div>
+<div id="hud"><div class="panel"><div class="small">PAKISTAN CRICKET LEAGUE</div><div id="score">0/0</div></div><div class="panel"><div id="overs">0.0 / 2 overs</div><div id="target" class="small">Tap HIT to play</div></div></div>
+<div id="settings"><select id="team"><option>Pakistan XI</option><option>Karachi Kings</option><option>Lahore Qalandars</option><option>Multan Sultans</option></select><select id="difficulty"><option value="1">Easy</option><option value="1.25">Medium</option><option value="1.5">Hard</option></select></div>
+<div id="message">PAKISTAN CRICKET LEAGUE 3D</div><div id="hint">Time your shot when the ball reaches the batter • Space / HIT</div>
+<div id="controls"><button id="restart">NEW MATCH</button><button id="hit">HIT!</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js"></script>
+<script>
+(()=>{
+const root=document.getElementById('game');const scene=new THREE.Scene();scene.background=new THREE.Color(0x87c9ee);scene.fog=new THREE.Fog(0x87c9ee,35,100);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,200);camera.position.set(0,8,17);camera.lookAt(0,1,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x315b35,2));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-8,16,8);sun.castShadow=true;scene.add(sun);
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.82});
+function box(w,h,d,c,x,y,z){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+const grass= new THREE.Mesh(new THREE.CircleGeometry(42,64),mat(0x238b42));grass.rotation.x=-Math.PI/2;grass.position.y=-.12;grass.receiveShadow=true;scene.add(grass);
+const pitch=box(3,.08,19,0xc8a66b,0,.02,0);box(3.2,.03,19.2,0xffffff,0,.075,0);
+for(let z of [-7.5,7.5]){for(let x of [-.45,0,.45])box(.09,1.25,.09,0xf5f0d8,x,.68,z);box(1.2,.08,.12,0xffffff,0,1.3,z)}
+// boundary rope
+let ring=new THREE.Mesh(new THREE.TorusGeometry(32,.08,8,100),mat(0xffffff));ring.rotation.x=Math.PI/2;ring.position.y=.05;scene.add(ring);
+// stands
+for(let side of [-1,1]){let stand=box(23,3,2,0x1d3540,side*0,1.5,-13*side);for(let i=0;i<70;i++){let dot=box(.18,.18,.18,[0xe9d44b,0xffffff,0x35a6d5][i%3],-10+(i%35)*.58,3.15,-13*side+(Math.floor(i/35)-.5)*.8);dot.castShadow=false}}
+const bat=box(.18,1.1,.18,0x8d5425,0,1.15,5.9);bat.rotation.z=-.18;box(.35,.8,.35,0x087a42,0,1.05,6.3);
+const ball= new THREE.Mesh(new THREE.SphereGeometry(.19,20,20),mat(0xc92e24));scene.add(ball);ball.visible=false;
+let score=0,wickets=0,balls=0,active=false,ballT=0,ballSpeed=1,done=false;let last=performance.now();const $=id=>document.getElementById(id);
+function hud(){$('score').textContent=score+'/'+wickets;$('overs').textContent=Math.floor(balls/6)+'.'+balls%6+' / 2 overs';$('target').textContent=done?'INNINGS COMPLETE':(12-balls)+' balls left'}
+function message(t){$('message').textContent=t;$('message').style.opacity=1;clearTimeout(message.timer);message.timer=setTimeout(()=>$('message').style.opacity=0,1300)}
+function reset(){score=0;wickets=0;balls=0;active=false;done=false;ball.visible=false;hud();message('NEW MATCH!');}
+function bowl(){if(done||active)return;active=true;ball.visible=true;ball.position.set((Math.random()-.5)*.7,1.2,-8);ballT=0;ballSpeed=Number($('difficulty').value);$('message').style.opacity=0}
+function hit(){if(!active){if(!done)bowl();return}let timing=Math.abs(ball.position.z-4.8);active=false;ball.visible=false;balls++;if(timing<1.6){let runs=timing<.42?6:timing<.8?4:timing<1.2?2:1;score+=runs;message(runs===6?'SIX!':runs===4?'FOUR!':runs+' RUN');}else if(timing<2.5){score+=1;message('EDGED! 1 RUN')}else{wickets++;message('BOWLED! WICKET')}if(balls>=12||wickets>=2){done=true;message('INNINGS COMPLETE • '+score+'/'+wickets)}hud()}
+$('hit').onclick=hit;$('restart').onclick=reset;addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();hit()}});addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.04);last=now;if(active){ballT+=dt*ballSpeed;ball.position.z=-8+ballT*10;ball.position.x=Math.sin(ballT*3)*.3;ball.position.y=1.2+Math.sin(ballT*8)*.12;if(ball.position.z>6){active=false;ball.visible=false;balls++;message('DOT BALL');if(balls>=12||wickets>=2){done=true;message('INNINGS COMPLETE • '+score+'/'+wickets)}hud()}}renderer.render(scene,camera)}requestAnimationFrame(animate);hud();setTimeout(()=>$('message').style.opacity=0,2400);
+})();
+</script></body></html>
