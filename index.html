@@ -1,80 +1,50 @@
 <!doctype html>
-<html lang="ur">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#063b24">
-<title>Pakistan Cricket League - Offline 3D Style</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#061b14"><title>Pakistan Cricket League 3D</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#062817;color:#fff;font-family:system-ui,Arial,sans-serif;touch-action:manipulation}
-#field{position:fixed;inset:0;width:100%;height:100%;display:block}
-.hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
-.panel{background:#041b12df;border:1px solid #ffffff40;border-radius:13px;padding:9px 12px;box-shadow:0 3px 12px #0005;font-weight:800}
-.sub{font-size:11px;color:#bce8ca;font-weight:600}
-#settings{position:fixed;top:91px;left:10px;display:flex;gap:6px;flex-wrap:wrap}
-select,button{border:0;border-radius:12px;padding:10px 12px;font-weight:800;font-size:14px}
-select{background:#effff3;color:#07351f}
-#message{position:fixed;top:38%;left:5%;width:90%;text-align:center;font-size:clamp(25px,6vw,48px);font-weight:1000;text-shadow:0 3px 9px #000;pointer-events:none}
-#hint{position:fixed;bottom:104px;left:8px;right:8px;text-align:center;font-size:12px;text-shadow:0 2px 5px #000}
-#controls{position:fixed;bottom:16px;left:0;right:0;display:flex;justify-content:center;gap:16px;align-items:center}
-#hit{width:122px;height:76px;border-radius:22px;background:#f4c735;color:#17230c;font-size:23px;box-shadow:0 5px 0 #98731c}
-#new{background:#eaffef;color:#07351f}
-button:active{transform:scale(.96)}
-</style>
-</head>
-<body>
-<canvas id="field"></canvas>
-<div class="hud"><div class="panel"><div class="sub">PAKISTAN CRICKET LEAGUE</div><div id="score">0/0</div></div><div class="panel"><div id="overs">0.0 / 2 overs</div><div class="sub" id="left">12 balls remaining</div></div></div>
-<div id="settings"><select id="team"><option>Pakistan XI</option><option>Karachi Kings</option><option>Lahore Qalandars</option><option>Multan Sultans</option></select><select id="level"><option value="1">Easy</option><option value="1.25">Medium</option><option value="1.5">Hard</option></select></div>
-<div id="message">PAKISTAN CRICKET LEAGUE</div>
-<div id="hint">Ball ke qareeb aate hi HIT dabayen • Space key bhi chalegi</div>
-<div id="controls"><button id="new">NEW MATCH</button><button id="hit">HIT!</button></div>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#061b14;color:#fff;font-family:system-ui,Arial;touch-action:manipulation}canvas{position:fixed;inset:0;width:100%;height:100%}.hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}.panel{background:#06150fe8;border:1px solid #ffffff45;border-radius:12px;padding:9px 13px;box-shadow:0 4px 15px #0008;font-weight:850}.small{font-size:11px;color:#c2e9d0;font-weight:600}#settings{position:fixed;top:86px;left:10px;display:flex;gap:6px}select,button{border:0;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:850}select{background:#f4fff6;color:#07351f}#message{position:fixed;top:35%;left:4%;width:92%;text-align:center;font-size:clamp(25px,6vw,46px);font-weight:1000;text-shadow:0 4px 10px #000;pointer-events:none}#hint{position:fixed;bottom:104px;left:8px;right:8px;text-align:center;font-size:12px;text-shadow:0 2px 5px #000}#controls{position:fixed;bottom:15px;left:0;right:0;display:flex;justify-content:center;gap:15px}#hit{width:122px;height:76px;border-radius:22px;background:#f4c735;color:#1b210d;font-size:23px;box-shadow:0 5px 0 #98731c}#new{background:#eaffef;color:#07351f}button:active{transform:scale(.96)}
+</style></head><body><canvas id="c"></canvas>
+<div class="hud"><div class="panel"><div class="small">PAKISTAN CRICKET LEAGUE</div><div id="score">0/0</div></div><div class="panel"><div id="overs">0.0 / 2 overs</div><div class="small" id="left">12 balls remaining</div></div></div>
+<div id="settings"><select id="team"><option>Pakistan XI</option><option>Karachi Kings</option><option>Lahore Qalandars</option><option>Multan Sultans</option></select><select id="level"><option value="1">Easy</option><option value="1.25">Medium</option><option value="1.5">Hard</option></select><select id="time"><option value="day">Day</option><option value="night">Night</option></select></div>
+<div id="message">PAKISTAN CRICKET LEAGUE</div><div id="hint">Time your shot • HIT button / Space key</div><div id="controls"><button id="new">NEW MATCH</button><button id="hit">HIT!</button></div>
 <script>
 (()=>{'use strict';
-const canvas=document.getElementById('field'),ctx=canvas.getContext('2d');
-const $=id=>document.getElementById(id);
-let W=innerWidth,H=innerHeight,dpr=1,score=0,wickets=0,balls=0,active=false,done=false,ballZ=0,ballX=0,ballY=0,ballSpeed=1,shotUntil=0,shotText='',messageTimer=0,last=0;
-function resize(){W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+const c=document.getElementById('c'),x=c.getContext('2d'),$=id=>document.getElementById(id);
+let w=innerWidth,h=innerHeight,dpr=1,score=0,wickets=0,balls=0,active=false,done=false,z=0,ballLane=0,speed=1,last=0,shotText='',shotAt=0,msgTimer=0,swing=0;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function resize(){w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio||1,2);c.width=w*dpr;c.height=h*dpr;x.setTransform(dpr,0,0,dpr,0,0)}
 addEventListener('resize',resize);
-function polygon(points,color){ctx.fillStyle=color;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill()}
-function line(x1,y1,x2,y2,color,width){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
-function ellipse(x,y,rx,ry,color){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
-function draw(){
-ctx.clearRect(0,0,W,H);
-let sky=ctx.createLinearGradient(0,0,0,H*.48);sky.addColorStop(0,'#62b7e7');sky.addColorStop(1,'#d4f0f4');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H*.5);
-ellipse(W*.78,H*.13,35,35,'#fff2b0');
-polygon([[0,H*.43],[W,H*.43],[W,H],[0,H]],'#13783a');
-for(let i=0;i<9;i++){let y=H*.48+i*i*H*.006;line(0,y,W,y,'#ffffff0b',2)}
-// stadium seating
-polygon([[0,H*.34],[W,H*.34],[W,H*.48],[0,H*.48]],'#263e46');
-for(let r=0;r<3;r++)for(let i=0;i<Math.ceil(W/16);i++){let x=i*16+(r%2)*7;ellipse(x,H*.365+r*H*.028,3,3,['#f5d45c','#e9f2e9','#e76a52','#6db9d7'][i%4])}
-ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([10,8]);ctx.beginPath();ctx.ellipse(W/2,H*.69,W*.46,H*.28,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
-// perspective pitch
-polygon([[W*.43,H*.44],[W*.57,H*.44],[W*.67,H*.96],[W*.33,H*.96]],'#c7a878');
-polygon([[W*.445,H*.45],[W*.555,H*.45],[W*.62,H*.94],[W*.38,H*.94]],'#d9bd8d');
-let baseY=H*.85;
-for(let z of [.49,.91]){let y=H*z;let x1=W*(.5-(z-.44)*.19),x2=W*(.5+(z-.44)*.19);line(x1,y,x2,y,'#fff',2)}
-// bowler silhouette
-ellipse(W*.5,H*.40,7,9,'#f1c39b');line(W*.5,H*.41,W*.5,H*.455,'#087b43',7);line(W*.5,H*.43,W*.475,H*.45,'#f1c39b',3);line(W*.5,H*.43,W*.525,H*.45,'#f1c39b',3);
-// batsman at near end
-let bx=W*.5,by=H*.79;
-ellipse(bx,by-H*.065,11,13,'#b8784f');line(bx,by-H*.055,bx,by+H*.015,'#087b43',13);line(bx,by+H*.01,bx-9,by+H*.07,'#172b22',7);line(bx,by+H*.01,bx+10,by+H*.07,'#172b22',7);
-line(bx+7,by-H*.02,bx+27,by-H*.09,'#8b5526',7);line(bx+27,by-H*.09,bx+34,by-H*.17,'#d7b77d',9);
-// stumps
-for(let i=-1;i<=1;i++)line(bx+i*7,by+H*.025,bx+i*7,by-H*.045,'#fff1c7',3);
-if(active){let t=Math.min(ballZ,1);let y=H*(.46+t*.32),x=W*.5+ballX*W*.12,r=3+t*8;ellipse(x,y,r,r,'#c92724');ellipse(x-r*.25,y-r*.25,r*.28,r*.28,'#ffb2a6')}
-if(Date.now()<shotUntil){ctx.save();ctx.globalAlpha=Math.max(0,(shotUntil-Date.now())/500);ctx.font='bold 24px system-ui';ctx.fillStyle='#ffe56a';ctx.textAlign='center';ctx.fillText(shotText,W/2,H*.28);ctx.restore()}
+function poly(p,col){x.fillStyle=col;x.beginPath();p.forEach((a,i)=>i?x.lineTo(a[0],a[1]):x.moveTo(a[0],a[1]));x.closePath();x.fill()}
+function ell(a,b,rx,ry,col){x.fillStyle=col;x.beginPath();x.ellipse(a,b,Math.max(0,rx),Math.max(0,ry),0,0,Math.PI*2);x.fill()}
+function ln(a,b,d,e,col,sw=2){x.strokeStyle=col;x.lineWidth=sw;x.lineCap='round';x.beginPath();x.moveTo(a,b);x.lineTo(d,e);x.stroke()}
+function grad(y1,y2,stops){let g=x.createLinearGradient(0,y1,0,y2);stops.forEach(s=>g.addColorStop(s[0],s[1]));return g}
+function person(px,py,s,shirt,pose){x.save();x.translate(px,py);x.scale(s,s);ell(0,2,12,4,'#0005');ln(-5,-1,-8,20,'#18231e',7);ln(5,-1,9,20,'#18231e',7);ell(0,-29,9,11,'#b97854');ell(0,-39,10,3,'#172b22');poly([[-12,-20],[11,-20],[9,1],[-9,1]],shirt);if(pose===1){ln(-8,-16,-23,-4,'#b97854',5);ln(8,-16,20,-31,'#b97854',5)}else{ln(-8,-15,-19,-4,'#b97854',5);ln(8,-15,19,-4,'#b97854',5)}x.restore()}
+function stadium(){
+let night=$('time').value==='night';x.fillStyle=grad(0,h*.52,night?[[0,'#07172e'],[1,'#324c68']]:[[0,'#5aa9d4'],[1,'#d8e8dc']]);x.fillRect(0,0,w,h*.55);
+if(night){ell(w*.78,h*.12,27,27,'#fff1c4');for(let i=0;i<4;i++){let lx=w*(.08+i*.28);ln(lx,h*.02,lx+30,h*.36,'#ffffff13',18);ell(lx,h*.055,14,6,'#fff9d8')}}else{ell(w*.82,h*.13,30,30,'#fff0b0')}
+poly([[0,h*.32],[w,h*.32],[w,h*.56],[0,h*.56]],'#253b45');
+for(let row=0;row<5;row++){let yy=h*(.345+row*.037);for(let i=0;i<w/9;i++){let xx=i*9+(row%2)*4;let colors=['#e9d56c','#d9e6e3','#bd5e4e','#438eae','#a9c56b'];ell(xx,yy,2.1,2.3,colors[(i*7+row*3)%colors.length])}}
+for(let yy=.34;yy<.52;yy+=.035)ln(0,h*yy,w,h*yy,'#d3e2e633',1);
+let cy=h*.66,rx=w*.49,ry=h*.29;x.save();x.setLineDash([10,8]);x.strokeStyle='#f4f3d8';x.lineWidth=2;x.beginPath();x.ellipse(w/2,cy,rx,ry,0,0,Math.PI*2);x.stroke();x.restore();
+for(let i=0;i<22;i++){let a=Math.PI*(i/21);let px=w/2+Math.cos(a)*rx,py=cy+Math.sin(a)*ry;ell(px,py,2,2,'#fff')}
+poly([[w*.435,h*.42],[w*.565,h*.42],[w*.68,h*.99],[w*.32,h*.99]],'#a78d62');
+poly([[w*.447,h*.43],[w*.553,h*.43],[w*.625,h*.98],[w*.375,h*.98]],grad(h*.43,h*.98,[[0,'#d9c49a'],[1,'#b49a70']]));
+for(let i=0;i<12;i++){let yy=h*(.49+i*.038);let wid=(yy-h*.43)*.17;ln(w/2-wid,yy,w/2+wid,yy,'#ffffff25',1)}
+for(let yy of [.47,.93]){let wid=(yy-.43)*w*.17;ln(w/2-wid,h*yy,w/2+wid,h*yy,'#fff',2)}
+// bowler, umpire, batter
+person(w*.5,h*.48,.65,'#e7e9e5',1);person(w*.62,h*.64,.82,'#111b1b',0);
+person(w*.5,h*.87,1.18,'#087a43',swing>0?1:0);
+let bx=w*.5,by=h*.84;for(let i=-1;i<=1;i++){ln(bx+i*7,by+15,bx+i*7,by-24,'#fff4d1',3)}
+// bat in batter hands
+x.save();x.translate(bx+16,by-22);x.rotate(swing>0?-1.15:-.45);poly([[-4,-2],[4,-2],[5,-47],[-5,-47]],'#6e421f');poly([[-7,-47],[7,-47],[6,-56],[-6,-56]],'#d7b47b');x.restore();
 }
+function drawBall(){if(!active)return;let t=clamp(z,0,1),px=w*.5+ballLane*w*.12,py=h*(.49+t*.34),r=3+t*8;ell(px+2,py+r+2,r*1.2,r*.45,'#0005');ell(px,py,r,r,'#bd2024');ln(px-r*.45,py-r*.65,px+r*.45,py+r*.65,'#fff5df',1)}
+function frame(now){let dt=Math.min((now-last)/1000,.04);last=now;if(active){z+=dt*.68*speed;if(z>=1.04)resolve(0,false,'DOT BALL')}stadium();drawBall();if(Date.now()-shotAt<650){x.save();x.globalAlpha=1-(Date.now()-shotAt)/650;x.textAlign='center';x.font='900 32px system-ui';x.fillStyle='#ffe36b';x.shadowColor='#000';x.shadowBlur=8;x.fillText(shotText,w/2,h*.29);x.restore()}requestAnimationFrame(frame)}
 function hud(){$('score').textContent=score+'/'+wickets;$('overs').textContent=Math.floor(balls/6)+'.'+balls%6+' / 2 overs';$('left').textContent=Math.max(0,12-balls)+' balls remaining'}
-function say(t){$('message').textContent=t;$('message').style.opacity=1;clearTimeout(messageTimer);messageTimer=setTimeout(()=>{$('message').style.opacity=0},1200)}
-function bowl(){if(done||active)return;active=true;ballZ=0;ballX=(Math.random()-.5)*.65;ballSpeed=Number($('level').value);$('message').style.opacity=0}
-function finishBall(runs,isWicket,label){active=false;balls++;if(isWicket)wickets++;else score+=runs;shotText=label;shotUntil=Date.now()+500;say(label);if(balls>=12||wickets>=2){done=true;setTimeout(()=>say('INNINGS COMPLETE • '+score+'/'+wickets),800)}hud();draw()}
-function hit(){if(done)return;if(!active){bowl();return}let distance=Math.abs(ballZ-.80);if(distance<.095)finishBall(6,false,'SIX!');else if(distance<.16)finishBall(4,false,'FOUR!');else if(distance<.23)finishBall(2,false,'2 RUNS');else if(distance<.30)finishBall(1,false,'1 RUN');else if(distance<.39)finishBall(0,true,'BOWLED! WICKET');else finishBall(0,false,'DOT BALL')}
-function reset(){score=0;wickets=0;balls=0;active=false;done=false;shotUntil=0;hud();say('NEW MATCH!');draw()}
-$('hit').addEventListener('click',hit);$('new').addEventListener('click',reset);
-addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();hit()}});
-function loop(now){let dt=Math.min((now-last)/1000,.05);last=now;if(active){ballZ+=dt*.62*ballSpeed;if(ballZ>=1.05){finishBall(0,false,'DOT BALL')}}draw();requestAnimationFrame(loop)}
-hud();resize();setTimeout(()=>$('message').style.opacity=0,2200);requestAnimationFrame(loop);
+function say(t){$('message').textContent=t;$('message').style.opacity=1;clearTimeout(msgTimer);msgTimer=setTimeout(()=>$('message').style.opacity=0,1300)}
+function bowl(){if(done||active)return;active=true;z=0;ballLane=(Math.random()-.5)*.55;speed=Number($('level').value);$('message').style.opacity=0}
+function resolve(r,wick,label){active=false;balls++;if(wick)wickets++;else score+=r;shotText=label;shotAt=Date.now();say(label);if(balls>=12||wickets>=2){done=true;setTimeout(()=>say('INNINGS COMPLETE  '+score+'/'+wickets),900)}hud()}
+function hit(){if(done)return;if(!active){bowl();return}let d=Math.abs(z-.79);if(d<.075)resolve(6,false,'SIX!');else if(d<.14)resolve(4,false,'FOUR!');else if(d<.21)resolve(2,false,'2 RUNS');else if(d<.28)resolve(1,false,'1 RUN');else if(d<.38)resolve(0,true,'BOWLED! WICKET');else resolve(0,false,'DOT BALL')}
+function reset(){score=0;wickets=0;balls=0;active=false;done=false;z=0;hud();say('NEW MATCH!')}
+$('hit').onclick=hit;$('new').onclick=reset;addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();hit()}});$('time').onchange=()=>{};hud();resize();setTimeout(()=>$('message').style.opacity=0,2200);requestAnimationFrame(frame);
 })();
-</script>
-</body></html>
+</script></body></html>
